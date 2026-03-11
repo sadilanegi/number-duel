@@ -7,6 +7,19 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+// Serve index.html with og:url filled in from the request host
+const fs = require('fs');
+const indexPath = path.join(__dirname, 'public', 'index.html');
+
+app.get('/', (req, res) => {
+  const proto = req.headers['x-forwarded-proto'] || req.protocol;
+  const host  = req.headers['x-forwarded-host']  || req.headers.host;
+  const url   = `${proto}://${host}`;
+  const html  = fs.readFileSync(indexPath, 'utf8')
+    .replace('<meta property="og:url"         content="" />', `<meta property="og:url" content="${url}" />`);
+  res.type('html').send(html);
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // rooms: { roomCode -> { players, names, secretNumbers, winner, roundGuesses: Set } }
